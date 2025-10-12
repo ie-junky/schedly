@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Calendar, Loader2, Plus, Trash2, Edit2, DollarSign, Clock, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { formatCurrency } from '@/lib/currency';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://schedly-api.whitelake.workers.dev';
 
@@ -156,7 +157,7 @@ export default function ServicesPage() {
       await checkAuthAndLoadServices();
       resetForm();
     } catch (err: any) {
-      setError(err.message || 'Failed to save service');
+      setError(err?.message || err?.error || (typeof err === 'string' ? err : 'Failed to save service'));
     } finally {
       setIsSaving(false);
     }
@@ -481,7 +482,7 @@ export default function ServicesPage() {
                     </div>
                     <div className="flex items-center gap-2 text-sm">
                       <DollarSign className="h-4 w-4 text-muted-foreground" />
-                      <span>${(service.price / 100).toFixed(2)} {service.currency}</span>
+                      <span>{formatCurrency(service.price, service.currency)}</span>
                       {service.requiresPayment && (
                         <span className="text-xs text-muted-foreground">(Payment required)</span>
                       )}

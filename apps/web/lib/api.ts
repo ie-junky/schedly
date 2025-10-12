@@ -31,12 +31,18 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// Handle API errors consistently
+// Handle API errors consistently and unwrap data
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Unwrap { success: true, data: ... } responses
+    if (response.data && typeof response.data === 'object' && 'data' in response.data) {
+      response.data = response.data.data;
+    }
+    return response;
+  },
   (error: AxiosError<ApiError>) => {
     const apiError: ApiError = {
-      message: error.response?.data?.message || error.message || 'An unexpected error occurred',
+      message: error.response?.data?.message || error.response?.data?.error || error.message || 'An unexpected error occurred',
       statusCode: error.response?.status || 500,
       error: error.response?.data?.error,
     };

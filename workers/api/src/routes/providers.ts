@@ -152,14 +152,19 @@ app.get('/:id/services', optionalAuth(), async (c) => {
 
   const services = await c.env.DB.prepare(`
     SELECT
-      s.*,
-      ps.custom_price,
-      ps.custom_duration,
-      ps.is_active as provider_service_active
-    FROM provider_services ps
-    JOIN services s ON ps.service_id = s.id
-    WHERE ps.provider_id = ?
-    ORDER BY s.name
+      id,
+      name,
+      description,
+      duration_minutes as durationMinutes,
+      price,
+      currency,
+      requires_payment as requiresPayment,
+      max_advance_days as maxAdvanceDays,
+      min_advance_hours as minAdvanceHours,
+      is_active as isActive
+    FROM services
+    WHERE provider_id = ?
+    ORDER BY name
   `).bind(providerId).all();
 
   return c.json({
