@@ -1,0 +1,233 @@
+// Prisma Schema for Schedly MVP
+// This is a simplified version for Phase 1 implementation
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// User & Authentication
+// ============================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  firstName String?  @map("first_name")
+  lastName  String?  @map("last_name")
+  phone     String?
+  timezone  String   @default("UTC")
+  locale    String   @default("en")
+
+  // Relations
+  provider     Provider?
+  appointments Appointment[] @relation("ClientAppointments")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+  @@index([email])
+}
+
+// ============================================
+// Provider (Staff/Service Provider)
+// ============================================
+
+model Provider {
+  id          String  @id @default(cuid())
+  userId      String  @unique @map("user_id")
+  displayName String  @map("display_name")
+  bio         String? @db.Text
+  avatarUrl   String? @map("avatar_url")
+  isActive    Boolean @default(true) @map("is_active")
+
+  // Settings stored as JSON for flexibility
+  settings Json @default("{}")
+
+  // Relations
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  services          ProviderService[]
+  appointments      Appointment[]
+  availabilityRules AvailabilityRule[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("providers")
+  @@index([isActive])
+}
+
+// ============================================
+// Services (Appointment Types)
+// ============================================
+
+model Service {
+  id               String   @id @default(cuid())
+  name             String
+  description      String?  @db.Text
+  durationMinutes  Int      @map("duration_minutes")
+  price            Decimal  @db.Decimal(10, 2)
+  currency         String   @default("USD") @db.VarChar(3)
+  requiresPayment  Boolean  @default(false) @map("requires_payment")
+
+  // Booking rules
+  maxAdvanceDays   Int      @default(60) @map("max_advance_days")
+  minAdvanceHours  Int      @default(24) @map("min_advance_hours")
+  cancellationHours Int     @default(24) @map("cancellation_hours")
+
+  // Buffer times (for cleaning, preparation, etc.)
+  bufferBeforeMinutes Int   @default(0) @map("buffer_before_minutes")
+  bufferAfterMinutes  Int   @default(0) @map("buffer_after_minutes")
+
+  isActive Boolean @default(true) @map("is_active")
+
+  // Relations
+  providers    ProviderService[]
+  appointments Appointment[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("services")
+  @@index([isActive])
+}
+
+// ============================================
+// Provider-Service Association
+// ============================================
+
+model ProviderService {
+  providerId   String  @map("provider_id")
+  serviceId    String  @map("service_id")
+  isActive     Boolean @default(true) @map("is_active")
+
+  // Optional custom settings per provider
+  customDuration Int?     @map("custom_duration")
+  customPrice    Decimal? @db.Decimal(10, 2) @map("custom_price")
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([providerId, serviceId])
+  @@map("provider_services")
+  @@index([providerId])
+  @@index([serviceId])
+}
+
+// ============================================
+// Appointments
+// ============================================
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+model Appointment {
+  id         String            @id @default(cuid())
+  providerId String            @map("provider_id")
+  clientId   String            @map("client_id")
+  serviceId  String            @map("service_id")
+
+  status     AppointmentStatus @default(SCHEDULED)
+
+  startTime  DateTime          @map("start_time")
+  endTime    DateTime          @map("end_time")
+  timezone   String            @db.VarChar(50)
+
+  // Optional fields
+  notes             String?   @db.Text
+  internalNotes     String?   @db.Text @map("internal_notes")
+  cancellationReason String?  @map("cancellation_reason")
+  cancelledAt       DateTime? @map("cancelled_at")
+  cancelledBy       String?   @map("cancelled_by")
+
+  // Relations
+  provider Provider @relation(fields: [providerId], references: [id])
+  client   User     @relation("ClientAppointments", fields: [clientId], references: [id])
+  service  Service  @relation(fields: [serviceId], references: [id])
+  payment  Payment?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("appointments")
+  @@index([providerId, startTime])
+  @@index([clientId])
+  @@index([status])
+  @@index([startTime])
+}
+
+// ============================================
+// Availability Rules
+// ============================================
+
+model AvailabilityRule {
+  id         String  @id @default(cuid())
+  providerId String  @map("provider_id")
+
+  // For MVP: Simple weekly recurring rules
+  dayOfWeek  Int     @map("day_of_week") // 0-6 (Sunday-Saturday)
+  startTime  String  @map("start_time")  // "09:00"
+  endTime    String  @map("end_time")    // "17:00"
+
+  isActive   Boolean @default(true) @map("is_active")
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("availability_rules")
+  @@index([providerId, isActive])
+  @@index([dayOfWeek])
+}
+
+// ============================================
+// Payments
+// ============================================
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  appointmentId String        @unique @map("appointment_id")
+
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @default("USD") @db.VarChar(3)
+  status        PaymentStatus @default(PENDING)
+
+  // Stripe specific fields
+  stripePaymentIntentId String? @map("stripe_payment_intent_id")
+  stripeCustomerId      String? @map("stripe_customer_id")
+
+  // Metadata for reconciliation
+  metadata Json @default("{}")
+
+  // Relations
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("payments")
+  @@index([status])
+  @@index([stripePaymentIntentId])
+}
