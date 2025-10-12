@@ -1,0 +1,10 @@
+# Cloudflare Pages redirects
+
+# API calls to Workers
+/api/* https://api.schedly.workers.dev/:splat 200
+
+# Redirect /book without ID to home
+/book /
+
+# SPA fallback for client-side routing
+/* /index.html 200

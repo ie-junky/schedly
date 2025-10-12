@@ -1,0 +1,53 @@
+name = "schedly-notification-worker"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# Account settings
+account_id = "YOUR_ACCOUNT_ID"
+workers_dev = false
+
+# D1 Database binding
+[[d1_databases]]
+binding = "DB"
+database_name = "schedly-db"
+database_id = "YOUR_DATABASE_ID"
+
+# Queue consumer configuration
+[[queues.consumers]]
+queue = "notification-queue"
+max_batch_size = 10
+max_batch_timeout = 30
+max_retries = 3
+dead_letter_queue = "notification-dlq"
+
+# Environment variables
+[vars]
+APP_URL = "https://app.schedly.com"
+FROM_EMAIL = "noreply@schedly.com"
+FROM_NAME = "Schedly"
+
+# Development environment
+[env.development]
+name = "schedly-notification-worker-dev"
+
+[env.development.vars]
+APP_URL = "http://localhost:3000"
+
+# Staging environment
+[env.staging]
+name = "schedly-notification-worker-staging"
+
+[env.staging.vars]
+APP_URL = "https://staging.schedly.com"
+
+# Build configuration
+[build]
+command = "npm run build"
+
+[build.upload]
+format = "modules"
+main = "./index.mjs"
+
+[[build.upload.rules]]
+type = "ESModule"
+globs = ["**/*.js", "**/*.mjs"]

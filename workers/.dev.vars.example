@@ -1,0 +1,50 @@
+# Schedly Cloudflare Workers Environment Variables
+# Copy this file to .dev.vars and fill in your values
+# Use `wrangler secret put <KEY>` for production secrets
+
+# JWT Secret for authentication (generate a secure random string)
+JWT_SECRET=your-super-secret-jwt-key-change-this
+
+# Stripe API Keys
+STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
+
+# SendGrid API Key for email notifications
+SENDGRID_API_KEY=SG.your_sendgrid_api_key
+
+# Twilio credentials for SMS notifications
+TWILIO_ACCOUNT_SID=AC_your_twilio_account_sid
+TWILIO_AUTH_TOKEN=your_twilio_auth_token
+TWILIO_FROM_NUMBER=+1234567890
+
+# Application URLs
+APP_URL=http://localhost:3000
+API_URL=http://localhost:8787
+
+# Email settings
+FROM_EMAIL=noreply@schedly.com
+FROM_NAME=Schedly
+
+# Environment
+ENVIRONMENT=development
+
+# Note: Database, KV, R2, and Queue bindings are configured in wrangler.toml
+# You'll need to create these resources using Wrangler CLI:
+#
+# Create D1 Database:
+# wrangler d1 create schedly-db
+#
+# Create KV Namespaces:
+# wrangler kv:namespace create CACHE
+# wrangler kv:namespace create SESSIONS
+# wrangler kv:namespace create RATE_LIMIT
+#
+# Create R2 Buckets:
+# wrangler r2 bucket create schedly-avatars
+# wrangler r2 bucket create schedly-documents
+#
+# Create Queues:
+# wrangler queues create notification-queue
+# wrangler queues create sync-queue
+#
+# After creating resources, update the IDs in wrangler.toml
