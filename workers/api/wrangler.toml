@@ -1,18 +1,16 @@
 name = "schedly-api"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
-node_compat = true
+compatibility_flags = ["nodejs_compat"]
 
 # Account and deployment settings
-account_id = "YOUR_ACCOUNT_ID"
 workers_dev = true
-route = { pattern = "api.schedly.com/*", zone_id = "YOUR_ZONE_ID" }
 
 # D1 Database binding
 [[d1_databases]]
 binding = "DB"
 database_name = "schedly-db"
-database_id = "YOUR_DATABASE_ID"
+database_id = "561386ae-ba71-4cc6-b083-7f75efe96cdd"
 
 # Durable Objects binding
 [[durable_objects.bindings]]
@@ -23,18 +21,15 @@ script_name = "schedly-booking-coordinator"
 # KV Namespaces
 [[kv_namespaces]]
 binding = "CACHE"
-id = "YOUR_CACHE_KV_ID"
-preview_id = "YOUR_CACHE_KV_PREVIEW_ID"
+id = "651340a05e7e48108b63b7d46e3aac72"
 
 [[kv_namespaces]]
 binding = "SESSIONS"
-id = "YOUR_SESSIONS_KV_ID"
-preview_id = "YOUR_SESSIONS_KV_PREVIEW_ID"
+id = "a5133b3ff939413e9b80d9db8d3892b2"
 
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
-id = "YOUR_RATE_LIMIT_KV_ID"
-preview_id = "YOUR_RATE_LIMIT_KV_PREVIEW_ID"
+id = "cb13aee8391c48809bc342a13a8eaa90"
 
 # R2 Buckets
 [[r2_buckets]]
@@ -81,12 +76,4 @@ ENVIRONMENT = "staging"
 
 # Build configuration
 [build]
-command = "npm run build"
-
-[build.upload]
-format = "modules"
-main = "./index.mjs"
-
-[[build.upload.rules]]
-type = "ESModule"
-globs = ["**/*.js", "**/*.mjs"]
+command = ""

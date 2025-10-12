@@ -1,16 +1,16 @@
 name = "schedly-booking-coordinator"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
 
 # Account settings
-account_id = "YOUR_ACCOUNT_ID"
-workers_dev = false
+workers_dev = true
 
 # D1 Database binding
 [[d1_databases]]
 binding = "DB"
 database_name = "schedly-db"
-database_id = "YOUR_DATABASE_ID"
+database_id = "561386ae-ba71-4cc6-b083-7f75efe96cdd"
 
 # Durable Object configuration
 [[durable_objects.bindings]]
@@ -31,12 +31,4 @@ name = "schedly-booking-coordinator-staging"
 
 # Build configuration
 [build]
-command = "npm run build"
-
-[build.upload]
-format = "modules"
-main = "./index.mjs"
-
-[[build.upload.rules]]
-type = "ESModule"
-globs = ["**/*.js", "**/*.mjs"]
+command = ""
