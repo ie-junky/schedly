@@ -17,6 +17,7 @@ import { providerRoutes } from './routes/providers';
 import { serviceRoutes } from './routes/services';
 import { paymentRoutes } from './routes/payments';
 import { userRoutes } from './routes/users';
+import { dashboardRoutes } from './routes/dashboard';
 
 // Import middleware
 import { errorHandler } from './middleware/error';
@@ -83,10 +84,16 @@ app.use('*', cors({
     ];
 
     if (!origin) return null;
+
+    // Allow all Cloudflare Pages deployments (*.schedly-web.pages.dev)
+    if (origin.endsWith('.schedly-web.pages.dev') || origin === 'https://schedly-web.pages.dev') {
+      return origin;
+    }
+
     return allowedOrigins.includes(origin) ? origin : null;
   },
-  allowHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
-  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'X-Timezone'],
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   exposeHeaders: ['X-Request-ID', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'],
   credentials: true,
   maxAge: 86400,
@@ -182,6 +189,7 @@ app.route('/api/providers', providerRoutes);
 app.route('/api/services', serviceRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/users', userRoutes);
+app.route('/api/dashboard', dashboardRoutes);
 
 // Stripe webhook endpoint (raw body required)
 app.post('/webhooks/stripe', async (c) => {

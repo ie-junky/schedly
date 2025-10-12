@@ -1,15 +1,8 @@
 import axios, { AxiosError } from 'axios';
-import { createBrowserClient } from '@supabase/ssr';
-
-// Create Supabase client
-export const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-);
 
 // Create API client
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://schedly-api.whitelake.workers.dev',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -19,11 +12,11 @@ export const apiClient = axios.create({
 // Add auth token to requests
 apiClient.interceptors.request.use(
   async (config) => {
-    // Get the session from Supabase
-    const { data: { session } } = await supabase.auth.getSession();
+    // Get token from localStorage
+    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
 
-    if (session?.access_token) {
-      config.headers.Authorization = `Bearer ${session.access_token}`;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
     // Add timezone header for availability calculations
@@ -42,16 +35,9 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid, try to refresh
-      const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-
-      if (!refreshError && session) {
-        // Retry the original request with new token
-        if (error.config) {
-          error.config.headers.Authorization = `Bearer ${session.access_token}`;
-          return apiClient.request(error.config);
-        }
-      } else {
+      // Token expired or invalid
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('auth_token');
         // Redirect to login
         window.location.href = '/login';
       }

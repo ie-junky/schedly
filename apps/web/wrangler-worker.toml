@@ -1,0 +1,11 @@
+name = "schedly-web-worker"
+main = ".vercel/output/static/_worker.js/index.js"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[site]
+bucket = ".vercel/output/static"
+
+[[routes]]
+pattern = "schedly-web-worker.whitelake.workers.dev"
+zone_name = "whitelake.workers.dev"
