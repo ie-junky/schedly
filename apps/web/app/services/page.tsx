@@ -481,8 +481,7 @@ export default function ServicesPage() {
                       <span>{service.duration} minutes</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm">
-                      <DollarSign className="h-4 w-4 text-muted-foreground" />
-                      <span>{formatCurrency(service.price, service.currency)}</span>
+                      <span className="font-semibold">{formatCurrency(service.price, service.currency)}</span>
                       {service.requiresPayment && (
                         <span className="text-xs text-muted-foreground">(Payment required)</span>
                       )}
