@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, Loader2, Clock, User, DollarSign, Video, MapPin, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar as CalendarIcon, Loader2, Clock, User, DollarSign, Video, MapPin, ArrowLeft, ChevronLeft, ChevronRight, List, Grid } from 'lucide-react';
 import Link from 'next/link';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://schedly-api.whitelake.workers.dev';
@@ -35,6 +35,7 @@ const STATUS_COLORS: Record<string, string> = {
   confirmed: 'bg-green-100 text-green-800 border-green-200',
   cancelled: 'bg-red-100 text-red-800 border-red-200',
   completed: 'bg-blue-100 text-blue-800 border-blue-200',
+  scheduled: 'bg-purple-100 text-purple-800 border-purple-200',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -42,7 +43,10 @@ const STATUS_LABELS: Record<string, string> = {
   confirmed: 'Confirmed',
   cancelled: 'Cancelled',
   completed: 'Completed',
+  scheduled: 'Scheduled',
 };
+
+type ViewMode = 'week' | 'month' | 'agenda';
 
 export default function CalendarPage() {
   const router = useRouter();
@@ -51,11 +55,11 @@ export default function CalendarPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('week');
+  const [viewMode, setViewMode] = useState<ViewMode>('week');
 
   useEffect(() => {
     checkAuthAndLoadAppointments();
-  }, [selectedDate]);
+  }, [selectedDate, viewMode]);
 
   const checkAuthAndLoadAppointments = async () => {
     const token = localStorage.getItem('accessToken');
@@ -70,8 +74,7 @@ export default function CalendarPage() {
       setUser(JSON.parse(storedUser));
 
       // Fetch appointments for the selected date range
-      const startDate = getStartOfWeek(selectedDate);
-      const endDate = getEndOfWeek(selectedDate);
+      const { startDate, endDate } = getDateRange();
 
       const response = await fetch(
         `${API_URL}/api/appointments?startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`,
@@ -95,10 +98,30 @@ export default function CalendarPage() {
     }
   };
 
+  const getDateRange = () => {
+    if (viewMode === 'week') {
+      return {
+        startDate: getStartOfWeek(selectedDate),
+        endDate: getEndOfWeek(selectedDate)
+      };
+    } else if (viewMode === 'month') {
+      return {
+        startDate: getStartOfMonth(selectedDate),
+        endDate: getEndOfMonth(selectedDate)
+      };
+    } else {
+      // Agenda: show next 30 days
+      const start = new Date();
+      const end = new Date();
+      end.setDate(end.getDate() + 30);
+      return { startDate: start, endDate: end };
+    }
+  };
+
   const getStartOfWeek = (date: Date): Date => {
     const d = new Date(date);
     const day = d.getDay();
-    const diff = d.getDate() - day; // Adjust to start on Sunday
+    const diff = d.getDate() - day;
     return new Date(d.setDate(diff));
   };
 
@@ -107,9 +130,21 @@ export default function CalendarPage() {
     return new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
   };
 
-  const navigateWeek = (direction: 'prev' | 'next') => {
+  const getStartOfMonth = (date: Date): Date => {
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  };
+
+  const getEndOfMonth = (date: Date): Date => {
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  };
+
+  const navigate = (direction: 'prev' | 'next') => {
     const newDate = new Date(selectedDate);
-    newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7));
+    if (viewMode === 'week') {
+      newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7));
+    } else if (viewMode === 'month') {
+      newDate.setMonth(newDate.getMonth() + (direction === 'next' ? 1 : -1));
+    }
     setSelectedDate(newDate);
   };
 
@@ -140,6 +175,36 @@ export default function CalendarPage() {
       date.setDate(start.getDate() + i);
       return date;
     });
+  };
+
+  const getMonthDays = (): Date[] => {
+    const start = getStartOfMonth(selectedDate);
+    const end = getEndOfMonth(selectedDate);
+    const days: Date[] = [];
+
+    // Add days from previous month to fill first week
+    const firstDayOfWeek = start.getDay();
+    for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+      const date = new Date(start);
+      date.setDate(date.getDate() - (i + 1));
+      days.push(date);
+    }
+
+    // Add all days in current month
+    const daysInMonth = end.getDate();
+    for (let i = 1; i <= daysInMonth; i++) {
+      days.push(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i));
+    }
+
+    // Add days from next month to complete last week
+    const lastDayOfWeek = end.getDay();
+    for (let i = 1; i < 7 - lastDayOfWeek; i++) {
+      const date = new Date(end);
+      date.setDate(date.getDate() + i);
+      days.push(date);
+    }
+
+    return days;
   };
 
   const getAppointmentsForDate = (date: Date): Appointment[] => {
@@ -190,10 +255,13 @@ export default function CalendarPage() {
     );
   }
 
-  const weekDays = getWeekDays();
   const isToday = (date: Date) => {
     const today = new Date();
     return date.toDateString() === today.toDateString();
+  };
+
+  const isCurrentMonth = (date: Date) => {
+    return date.getMonth() === selectedDate.getMonth();
   };
 
   return (
@@ -221,7 +289,7 @@ export default function CalendarPage() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8 flex justify-between items-center">
+        <div className="mb-8 flex justify-between items-center flex-wrap gap-4">
           <div>
             <h1 className="text-3xl font-bold mb-2">Calendar</h1>
             <p className="text-muted-foreground">
@@ -229,7 +297,31 @@ export default function CalendarPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={navigateToToday}>
+            <Button
+              variant={viewMode === 'week' ? 'default' : 'outline'}
+              onClick={() => setViewMode('week')}
+              size="sm"
+            >
+              <Grid className="h-4 w-4 mr-2" />
+              Week
+            </Button>
+            <Button
+              variant={viewMode === 'month' ? 'default' : 'outline'}
+              onClick={() => setViewMode('month')}
+              size="sm"
+            >
+              <CalendarIcon className="h-4 w-4 mr-2" />
+              Month
+            </Button>
+            <Button
+              variant={viewMode === 'agenda' ? 'default' : 'outline'}
+              onClick={() => setViewMode('agenda')}
+              size="sm"
+            >
+              <List className="h-4 w-4 mr-2" />
+              Agenda
+            </Button>
+            <Button variant="outline" onClick={navigateToToday} size="sm">
               Today
             </Button>
           </div>
@@ -241,97 +333,154 @@ export default function CalendarPage() {
           </div>
         )}
 
-        {/* Week Navigator */}
-        <Card className="mb-6">
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <Button variant="ghost" size="icon" onClick={() => navigateWeek('prev')}>
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-              <CardTitle>
-                {weekDays[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-              </CardTitle>
-              <Button variant="ghost" size="icon" onClick={() => navigateWeek('next')}>
-                <ChevronRight className="h-5 w-5" />
-              </Button>
-            </div>
-          </CardHeader>
-        </Card>
+        {/* Date Navigator */}
+        {viewMode !== 'agenda' && (
+          <Card className="mb-6">
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <Button variant="ghost" size="icon" onClick={() => navigate('prev')}>
+                  <ChevronLeft className="h-5 w-5" />
+                </Button>
+                <CardTitle>
+                  {viewMode === 'month'
+                    ? selectedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                    : `${getWeekDays()[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${getWeekDays()[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                  }
+                </CardTitle>
+                <Button variant="ghost" size="icon" onClick={() => navigate('next')}>
+                  <ChevronRight className="h-5 w-5" />
+                </Button>
+              </div>
+            </CardHeader>
+          </Card>
+        )}
 
         {/* Week View */}
-        <div className="grid grid-cols-7 gap-4">
-          {weekDays.map((date, index) => {
-            const dayAppointments = getAppointmentsForDate(date);
-            const today = isToday(date);
+        {viewMode === 'week' && (
+          <div className="grid grid-cols-7 gap-4">
+            {getWeekDays().map((date, index) => {
+              const dayAppointments = getAppointmentsForDate(date);
+              const today = isToday(date);
 
-            return (
-              <div key={index} className="min-h-[400px]">
-                <Card className={today ? 'border-primary' : ''}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className={`text-center text-sm ${today ? 'text-primary' : ''}`}>
-                      {date.toLocaleDateString('en-US', { weekday: 'short' })}
-                    </CardTitle>
-                    <div className={`text-center text-2xl font-bold ${today ? 'text-primary' : ''}`}>
-                      {date.getDate()}
+              return (
+                <div key={index} className="min-h-[400px]">
+                  <Card className={today ? 'border-primary' : ''}>
+                    <CardHeader className="pb-3">
+                      <CardTitle className={`text-center text-sm ${today ? 'text-primary' : ''}`}>
+                        {date.toLocaleDateString('en-US', { weekday: 'short' })}
+                      </CardTitle>
+                      <div className={`text-center text-2xl font-bold ${today ? 'text-primary' : ''}`}>
+                        {date.getDate()}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      {dayAppointments.length === 0 ? (
+                        <p className="text-xs text-muted-foreground text-center py-4">
+                          No appointments
+                        </p>
+                      ) : (
+                        dayAppointments.map((apt) => (
+                          <div
+                            key={apt.id}
+                            className={`p-2 rounded-md border text-xs space-y-1 ${
+                              STATUS_COLORS[apt.status] || 'bg-gray-100'
+                            }`}
+                          >
+                            <div className="font-semibold">
+                              {formatTime(apt.startTime)}
+                            </div>
+                            <div className="truncate">{apt.service.name}</div>
+                            <div className="truncate text-xs opacity-80">
+                              {apt.client.firstName} {apt.client.lastName}
+                            </div>
+                            <div className="flex gap-1 flex-wrap mt-2">
+                              {apt.status === 'pending' && (
+                                <Button
+                                  size="sm"
+                                  className="h-5 text-xs px-2"
+                                  onClick={() => handleStatusChange(apt.id, 'confirmed')}
+                                >
+                                  Confirm
+                                </Button>
+                              )}
+                              {apt.status === 'confirmed' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-5 text-xs px-2"
+                                  onClick={() => handleStatusChange(apt.id, 'completed')}
+                                >
+                                  Complete
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Month View */}
+        {viewMode === 'month' && (
+          <Card>
+            <CardContent className="p-4">
+              <div className="grid grid-cols-7 gap-2">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                  <div key={day} className="text-center font-semibold text-sm text-muted-foreground py-2">
+                    {day}
+                  </div>
+                ))}
+                {getMonthDays().map((date, index) => {
+                  const dayAppointments = getAppointmentsForDate(date);
+                  const today = isToday(date);
+                  const currentMonth = isCurrentMonth(date);
+
+                  return (
+                    <div
+                      key={index}
+                      className={`min-h-[100px] p-2 border rounded ${
+                        today ? 'bg-primary/5 border-primary' : ''
+                      } ${!currentMonth ? 'opacity-40' : ''}`}
+                    >
+                      <div className={`text-sm font-semibold mb-1 ${today ? 'text-primary' : ''}`}>
+                        {date.getDate()}
+                      </div>
+                      <div className="space-y-1">
+                        {dayAppointments.slice(0, 3).map((apt) => (
+                          <div
+                            key={apt.id}
+                            className={`text-xs p-1 rounded truncate ${
+                              STATUS_COLORS[apt.status] || 'bg-gray-100'
+                            }`}
+                          >
+                            {formatTime(apt.startTime)} - {apt.service.name}
+                          </div>
+                        ))}
+                        {dayAppointments.length > 3 && (
+                          <div className="text-xs text-muted-foreground">
+                            +{dayAppointments.length - 3} more
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    {dayAppointments.length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-4">
-                        No appointments
-                      </p>
-                    ) : (
-                      dayAppointments.map((apt) => (
-                        <div
-                          key={apt.id}
-                          className={`p-2 rounded-md border text-xs space-y-1 ${
-                            STATUS_COLORS[apt.status] || 'bg-gray-100'
-                          }`}
-                        >
-                          <div className="font-semibold">
-                            {formatTime(apt.startTime)}
-                          </div>
-                          <div className="truncate">{apt.service.name}</div>
-                          <div className="truncate text-xs opacity-80">
-                            {apt.client.firstName} {apt.client.lastName}
-                          </div>
-                          <div className="flex gap-1 flex-wrap mt-2">
-                            {apt.status === 'pending' && (
-                              <Button
-                                size="sm"
-                                className="h-5 text-xs px-2"
-                                onClick={() => handleStatusChange(apt.id, 'confirmed')}
-                              >
-                                Confirm
-                              </Button>
-                            )}
-                            {apt.status === 'confirmed' && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-5 text-xs px-2"
-                                onClick={() => handleStatusChange(apt.id, 'completed')}
-                              >
-                                Complete
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </CardContent>
-                </Card>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+            </CardContent>
+          </Card>
+        )}
 
-        {/* Appointments List (mobile friendly) */}
-        <div className="mt-8 lg:hidden">
+        {/* Agenda View */}
+        {viewMode === 'agenda' && (
           <Card>
             <CardHeader>
               <CardTitle>Upcoming Appointments</CardTitle>
-              <CardDescription>All appointments this week</CardDescription>
+              <CardDescription>All appointments in the next 30 days</CardDescription>
             </CardHeader>
             <CardContent>
               {appointments.length === 0 ? (
@@ -449,7 +598,7 @@ export default function CalendarPage() {
               )}
             </CardContent>
           </Card>
-        </div>
+        )}
       </div>
     </div>
   );

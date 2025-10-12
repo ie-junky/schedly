@@ -322,9 +322,9 @@ export default function ServicesPage() {
                   />
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-4 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="price">Price ($) *</Label>
+                    <Label htmlFor="price">Price *</Label>
                     <Input
                       id="price"
                       type="number"
@@ -334,6 +334,35 @@ export default function ServicesPage() {
                       value={formData.price}
                       onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="currency">Currency *</Label>
+                    <select
+                      id="currency"
+                      value={formData.currency}
+                      onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-md"
+                      required
+                    >
+                      <option value="USD">USD ($)</option>
+                      <option value="EUR">EUR (€)</option>
+                      <option value="GBP">GBP (£)</option>
+                      <option value="CAD">CAD ($)</option>
+                      <option value="AUD">AUD ($)</option>
+                      <option value="JPY">JPY (¥)</option>
+                      <option value="CNY">CNY (¥)</option>
+                      <option value="INR">INR (₹)</option>
+                      <option value="BRL">BRL (R$)</option>
+                      <option value="MXN">MXN ($)</option>
+                      <option value="ZAR">ZAR (R)</option>
+                      <option value="SGD">SGD ($)</option>
+                      <option value="NZD">NZD ($)</option>
+                      <option value="CHF">CHF (Fr)</option>
+                      <option value="SEK">SEK (kr)</option>
+                      <option value="NOK">NOK (kr)</option>
+                      <option value="DKK">DKK (kr)</option>
+                    </select>
                   </div>
 
                   <div className="space-y-2">
