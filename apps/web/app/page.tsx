@@ -6,6 +6,30 @@ import Link from 'next/link';
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background">
+      {/* Navigation */}
+      <nav className="border-b bg-white/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex justify-between items-center">
+            <Link href="/" className="flex items-center gap-2">
+              <Calendar className="h-6 w-6 text-primary" />
+              <span className="text-xl font-bold">Schedly</span>
+            </Link>
+            <div className="flex gap-3">
+              <Button asChild variant="ghost">
+                <Link href="/login">
+                  Log In
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href="/register">
+                  Sign Up Free
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
       {/* Hero Section */}
       <div className="relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
@@ -18,8 +42,8 @@ export default function HomePage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button asChild size="lg" className="text-lg">
-                <Link href="/dashboard">
-                  Go to Dashboard
+                <Link href="/register">
+                  Get Started Free
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="text-lg">
@@ -143,8 +167,8 @@ export default function HomePage() {
               Join thousands of professionals using Schedly to manage their appointments
             </p>
             <Button asChild size="lg" variant="secondary" className="text-lg">
-              <Link href="/dashboard">
-                Start Scheduling
+              <Link href="/register">
+                Sign Up Free
               </Link>
             </Button>
           </CardContent>

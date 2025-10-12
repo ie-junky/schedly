@@ -14,10 +14,12 @@ import { authRoutes } from './routes/auth';
 import { bookingRoutes } from './routes/bookings';
 import { availabilityRoutes } from './routes/availability';
 import { providerRoutes } from './routes/providers';
+import { providerMeRoutes } from './routes/provider-me';
 import { serviceRoutes } from './routes/services';
 import { paymentRoutes } from './routes/payments';
 import { userRoutes } from './routes/users';
 import { dashboardRoutes } from './routes/dashboard';
+import { appointmentRoutes } from './routes/appointments';
 
 // Import middleware
 import { errorHandler } from './middleware/error';
@@ -185,11 +187,13 @@ app.use('/api/*', async (c, next) => {
 app.route('/api/auth', authRoutes);
 app.route('/api/bookings', bookingRoutes);
 app.route('/api/availability', availabilityRoutes);
+app.route('/api/providers/me', providerMeRoutes);
 app.route('/api/providers', providerRoutes);
 app.route('/api/services', serviceRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/users', userRoutes);
 app.route('/api/dashboard', dashboardRoutes);
+app.route('/api/appointments', appointmentRoutes);
 
 // Stripe webhook endpoint (raw body required)
 app.post('/webhooks/stripe', async (c) => {

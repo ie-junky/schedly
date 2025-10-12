@@ -4,8 +4,12 @@
 
 import { Hono } from 'hono';
 import type { Env, Variables } from '../index';
+import { authMiddleware } from '../middleware/auth';
 
 const dashboard = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+// All routes require authentication
+dashboard.use('*', authMiddleware());
 
 /**
  * GET /api/dashboard/stats
@@ -13,9 +17,6 @@ const dashboard = new Hono<{ Bindings: Env; Variables: Variables }>();
  */
 dashboard.get('/stats', async (c) => {
   const user = c.get('user');
-  if (!user) {
-    return c.json({ error: 'Unauthorized' }, 401);
-  }
 
   try {
     const today = new Date().toISOString().split('T')[0];
@@ -41,23 +42,23 @@ dashboard.get('/stats', async (c) => {
         AND a.status != 'CANCELLED'
     `).bind(user.id, now).first();
 
-    // Get total revenue (completed and paid appointments)
+    // Get total revenue (sum of all completed appointment prices)
     const revenue = await c.env.DB.prepare(`
-      SELECT COALESCE(SUM(a.price), 0) as total
+      SELECT COALESCE(SUM(s.price), 0) as total
       FROM appointments a
       JOIN providers p ON a.provider_id = p.id
+      JOIN services s ON a.service_id = s.id
       WHERE p.user_id = ?
         AND a.status = 'COMPLETED'
-        AND a.payment_status = 'PAID'
     `).bind(user.id).first();
 
-    // Get pending bookings count
+    // Get pending bookings count (scheduled but not confirmed)
     const pendingBookings = await c.env.DB.prepare(`
       SELECT COUNT(*) as count
       FROM appointments a
       JOIN providers p ON a.provider_id = p.id
       WHERE p.user_id = ?
-        AND a.status = 'PENDING'
+        AND a.status IN ('SCHEDULED', 'PENDING')
     `).bind(user.id).first();
 
     return c.json({
