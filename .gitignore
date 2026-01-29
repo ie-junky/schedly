@@ -47,3 +47,6 @@ pnpm-debug.log*
 # Misc
 *.tsbuildinfo
 .cache/
+
+# Claude Code state (session memory)
+.claude/
