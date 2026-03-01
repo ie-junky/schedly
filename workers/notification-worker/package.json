@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "typescript": "^5.3.3",
-    "wrangler": "^3.28.0",
+    "wrangler": "^3.114.17",
     "vitest": "^1.2.0"
   },
   "engines": {
